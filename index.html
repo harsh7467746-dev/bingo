@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>Bingo 5×5 Live</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #fff;
+      --text: #1d1b16;
+      --muted: #6b675c;
+      --accent: #d9480f;
+      --accent-t: #fff;
+      --line: #ddd8cb;
+      --on: #2f9e44;
+      --on-t: #fff;
+      --sel: #f59f00;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      color-scheme: light
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --bg: #17160f;
+        --card: #242217;
+        --text: #f1ede2;
+        --muted: #a29d8d;
+        --accent: #ff8a4c;
+        --accent-t: #1d1209;
+        --line: #3a3727;
+        --on: #51cf66;
+        --on-t: #0d2412;
+        --sel: #fcc419;
+        color-scheme: dark
+      }
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+    }
+
+    main {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 16px
+    }
+
+    h1 {
+      margin: 4px 0 12px;
+      font-size: 28px
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      margin: 4px 0 10px
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: default
+    }
+
+    .btn {
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600
+    }
+
+    .btn.p {
+      background: var(--accent);
+      color: var(--accent-t);
+      border-color: var(--accent)
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .row .btn {
+      flex: 1
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 14px
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 10px 0
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      padding: 0;
+      font-size: 22px;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--card);
+      color: var(--text)
+    }
+
+    .cell.on {
+      background: var(--on);
+      color: var(--on-t);
+      border-color: var(--on)
+    }
+
+    .cell.last {
+      box-shadow: 0 0 0 2px var(--accent)
+    }
+
+    .cell.sel {
+      border-color: var(--sel);
+      box-shadow: 0 0 0 2px var(--sel)
+    }
+
+    .cell:disabled {
+      cursor: default;
+      opacity: 1
+    }
+
+    #pal {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0
+    }
+
+    #pal button {
+      padding: 8px 0;
+      width: calc(20% - 5px);
+      font-weight: 700
+    }
+
+    #letters {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin: 6px 0
+    }
+
+    #letters span {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 22px;
+      border: 2px solid var(--line);
+      color: var(--muted)
+    }
+
+    #letters span.on {
+      background: var(--accent);
+      color: var(--accent-t);
+      border-color: var(--accent)
+    }
+
+    #code {
+      font-size: 30px;
+      letter-spacing: 6px;
+      font-weight: 800
+    }
+
+    #status {
+      font-weight: 700;
+      font-size: 18px;
+      margin: 0 0 6px
+    }
+
+    .pl {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .pl:last-child {
+      border: 0
+    }
+
+    .called {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px
+    }
+
+    .called span {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 13px
+    }
+
+    .msg {
+      color: var(--accent);
+      font-size: 14px;
+      margin: 8px 0 0;
+      min-height: 20px
+    }
+
+    [hidden] {
+      display: none !important
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>🎯 Bingo 5×5</h1>
+
+    <section id="home" class="card">
+      <label class="muted" for="name">Your name</label>
+      <input id="name" maxlength="16" autocomplete="nickname" placeholder="Enter your name">
+      <button class="btn p" id="create" style="width:100%">Create a new room</button>
+      <p class="muted" style="text-align:center;margin:12px 0 4px">or join a friend’s room</p>
+      <input id="join" maxlength="128" autocomplete="off" autocapitalize="characters" spellcheck="false"
+        placeholder="Room code" style="text-transform:uppercase;text-align:center;letter-spacing:4px">
+      <button class="btn" id="joinBtn" style="width:100%">Join room</button>
+      <p id="homeMsg" class="msg"></p>
+    </section>
+
+    <section id="room" hidden>
+      <div class="card" style="text-align:center">
+        <div class="muted">Room code — share it with friends</div>
+        <div id="code"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="copyCode">Copy code</button>
+          <button class="btn" id="copyLink">Copy link</button>
+          <button class="btn" id="leave">Leave room</button>
+        </div>
+      </div>
+      <div class="card">
+        <p id="status"></p>
+        <div id="letters"></div>
+        <div id="board"></div>
+        <div id="pal"></div>
+        <div class="muted" id="hint"></div>
+        <p id="roomMsg" class="msg" hidden></p>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="shuf" hidden>Random fill</button>
+          <button class="btn" id="clr" hidden>Clear</button>
+          <button class="btn p" id="ready" hidden>I’m ready</button>
+          <button class="btn p" id="start" hidden>Start game</button>
+          <button class="btn" id="skip" hidden>Skip turn</button>
+          <button class="btn p" id="again" hidden>New game</button>
+        </div>
+      </div>
+      <div class="card">
+        <strong>Players</strong>
+        <div id="plist"></div>
+        <div class="muted" style="margin-top:10px">Numbers called</div>
+        <div class="called" id="called"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const empty = () => Array(25).fill(null);
+    function shuffle() {
+      const a = [...Array(25)].map((_, i) => i + 1);
+      for (let i = 24; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    let me = null;
+    try {me = sessionStorage.getItem('bingoId');} catch (e) { }
+    if (!me) {
+      me = 'p' + Math.random().toString(36).slice(2, 10);
+      try {sessionStorage.setItem('bingoId', me);} catch (e) { }
+    }
+
+    let nm = 'Player', code = '', S = null, board = empty(), sel = -1, round = 0;
+    let es = null, pollTimer = null, sseWatchdog = null, reconnectTimer = null;
+    let busy = false, wasReplaced = false, sseReady = false;
+    let liveGeneration = 0, pollInFlight = null, roomClosed = false;
+
+    try {
+      const savedName = sessionStorage.getItem('bingoName');
+      if (savedName) $('#name').value = savedName;
+    } catch (e) { }
+
+    const post = b => {
+      if (location.protocol === 'file:') {
+        return Promise.resolve({error: 'Start the server with "node server.js" and open http://localhost:3000.'});
+      }
+      const room = b.room !== undefined ? b.room : code;
+      return fetch('/api', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...b, id: me, room})
+      })
+        .then(async r => {
+          const data = await r.json().catch(() => null);
+          if (!r.ok) return (data && data.error) ? data : {error: 'Server error (' + r.status + '). Try again.'};
+          return data || {error: 'Invalid server response.'};
+        })
+        .catch(() => ({error: 'Connection problem. Make sure the server is running.'}));
+    };
+
+    const save = () => {
+      try {
+        sessionStorage.setItem('bingoS', JSON.stringify({code, nm, board, round}));
+        sessionStorage.setItem('bingoName', nm);
+      } catch (e) { }
+    };
+
+    const getName = () => {
+      nm = ($('#name').value.trim() || 'Player').slice(0, 16);
+      try {sessionStorage.setItem('bingoName', nm);} catch (e) { }
+      return nm;
+    };
+
+    function showRoomMsg(msg) {
+      const el = $('#roomMsg');
+      el.textContent = msg || '';
+      el.hidden = !msg;
+    }
+
+    function setHomeBusy(flag) {
+      busy = flag;
+      $('#create').disabled = flag;
+      $('#joinBtn').disabled = flag;
+    }
+
+    function extractRoomCode(val) {
+      const linkMatch = String(val || '').match(/[?&](?:room|code)=([A-Za-z]{4})/i);
+      if (linkMatch) return linkMatch[1].toUpperCase();
+      return String(val || '').replace(/\s+/g, '').toUpperCase().slice(0, 4);
+    }
+
+    $('#join').oninput = e => {
+      const clean = extractRoomCode(e.target.value);
+      if (e.target.value !== clean) e.target.value = clean;
+      $('#homeMsg').textContent = '';
+    };
+
+    $('#join').onkeydown = e => {
+      if (e.key === 'Enter') $('#joinBtn').click();
+    };
+
+    $('#name').onkeydown = e => {
+      if (e.key !== 'Enter') return;
+      if ($('#join').value.trim().length === 4) $('#joinBtn').click();
+      else $('#create').click();
+    };
+
+    $('#create').onclick = async () => {
+      if (busy) return;
+      $('#homeMsg').textContent = '';
+      getName();
+      setHomeBusy(true);
+      try {
+        const r = await post({action: 'create', name: nm, room: ''});
+        if (r.error) {$('#homeMsg').textContent = r.error; return;}
+        code = r.code;
+        enter(r.state);
+      } finally {
+        setHomeBusy(false);
+      }
+    };
+
+    $('#joinBtn').onclick = async () => {
+      if (busy) return;
+      $('#homeMsg').textContent = '';
+      getName();
+      const c = extractRoomCode($('#join').value);
+      $('#join').value = c;
+      if (!/^[A-Z]{4}$/.test(c)) {
+        $('#homeMsg').textContent = 'Enter the 4-letter room code.';
+        $('#join').focus();
+        return;
+      }
+      setHomeBusy(true);
+      try {
+        const r = await post({action: 'join', name: nm, room: c});
+        if (r.error) {$('#homeMsg').textContent = r.error; return;}
+        code = r.code;
+        enter(r.state);
+      } finally {
+        setHomeBusy(false);
+      }
+    };
+
+    $('#leave').onclick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        stopLive();
+        if (code && !wasReplaced) await post({action: 'leave'});
+      } finally {
+        busy = false;
+        if (wasReplaced) {
+          me = 'p' + Math.random().toString(36).slice(2, 10);
+          try {sessionStorage.setItem('bingoId', me);} catch (e) { }
+          wasReplaced = false;
+        }
+        try {sessionStorage.removeItem('bingoS');} catch (e) { }
+        code = ''; S = null; board = empty(); sel = -1; round = 0; roomClosed = false;
+        $('#room').hidden = true;
+        $('#home').hidden = false;
+        $('#homeMsg').textContent = '';
+        showRoomMsg('');
+        if (location.search) history.replaceState(null, '', location.pathname);
+      }
+    };
+
+    async function copyText(text, btn, label) {
+      let ok = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try {await navigator.clipboard.writeText(text); ok = true;} catch (e) { }
+      }
+      if (!ok) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {ok = document.execCommand('copy');} catch (e) { }
+        document.body.removeChild(ta);
+      }
+      if (ok) {
+        clearTimeout(btn._t);
+        btn.textContent = 'Copied!';
+        btn._t = setTimeout(() => {btn.textContent = label;}, 1400);
+      } else {
+        showRoomMsg('Copy failed — share code ' + code + ' manually.');
+      }
+    }
+
+    $('#copyCode').onclick = () => copyText(code, $('#copyCode'), 'Copy code');
+    $('#copyLink').onclick = () => copyText(location.origin + location.pathname + '?room=' + encodeURIComponent(code), $('#copyLink'), 'Copy link');
+
+    function lockRoomControls() {
+      for (const id of ['shuf', 'clr', 'ready', 'start', 'skip', 'again']) $('#' + id).hidden = true;
+      $('#pal').innerHTML = '';
+      $('#hint').textContent = '';
+      for (const btn of $('#board').querySelectorAll('button')) btn.disabled = true;
+    }
+
+    function stopPoll() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function stopLive() {
+      liveGeneration++;
+      if (pollInFlight && pollInFlight.controller) pollInFlight.controller.abort();
+      pollInFlight = null;
+      stopPoll();
+      if (sseWatchdog) {clearTimeout(sseWatchdog); sseWatchdog = null;}
+      if (reconnectTimer) {clearTimeout(reconnectTimer); reconnectTimer = null;}
+      if (es) {es.close(); es = null;}
+      sseReady = false;
+    }
+
+    function applyState(d) {
+      if (!d || !code || roomClosed) return;
+      if (d.gone) {
+        stopLive();
+        roomClosed = true;
+        S = null;
+        try {sessionStorage.removeItem('bingoS');} catch (err) { }
+        $('#status').textContent = 'This room no longer exists. Tap “Leave room”.';
+        lockRoomControls();
+        showRoomMsg('');
+        return;
+      }
+      if (d.replaced) {
+        stopLive();
+        wasReplaced = true;
+        roomClosed = true;
+        S = null;
+        $('#status').textContent = 'This session was opened in another tab.';
+        lockRoomControls();
+        showRoomMsg('Tap “Leave room” to start a fresh session here.');
+        return;
+      }
+      if (d.code !== code || (S && d.revision <= S.revision)) return;
+      S = d;
+      render();
+    }
+
+    async function pollOnce() {
+      if (!code || wasReplaced || roomClosed) {stopPoll(); return;}
+      if (pollInFlight !== null) return;
+      const generation = liveGeneration;
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const request = {controller};
+      pollInFlight = request;
+      const timeout = controller ? setTimeout(() => controller.abort(), 10000) : null;
+      try {
+        const r = await fetch('/state?room=' + encodeURIComponent(code) + '&id=' + encodeURIComponent(me), {cache: 'no-store', ...(controller ? {signal: controller.signal} : {})});
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        if (generation !== liveGeneration || sseReady || roomClosed) return;
+        clearConnectionMsg();
+        if (data.gone) {applyState({gone: true}); return;}
+        if (data.state) applyState(data.state);
+      } catch (e) {
+        if (generation === liveGeneration && !sseReady && !wasReplaced && code && !roomClosed) showRoomMsg('Connection lost — reconnecting…');
+      } finally {
+        if (timeout !== null) clearTimeout(timeout);
+        if (pollInFlight === request) pollInFlight = null;
+      }
+    }
+
+    function clearConnectionMsg() {
+      if ($('#roomMsg').textContent === 'Connection lost — reconnecting…') showRoomMsg('');
+    }
+
+    function startPoll() {
+      if (pollTimer || !code || wasReplaced || roomClosed) return;
+      pollOnce();
+      pollTimer = setInterval(pollOnce, 1000);
+    }
+
+    function startStream() {
+      if (es) {es.close(); es = null;}
+      if (sseWatchdog) {clearTimeout(sseWatchdog); sseWatchdog = null;}
+      if (reconnectTimer) {clearTimeout(reconnectTimer); reconnectTimer = null;}
+      if (!code || wasReplaced || roomClosed) return;
+
+      sseReady = false;
+      if (typeof EventSource !== 'function') {
+        startPoll();
+        return;
+      }
+
+      sseWatchdog = setTimeout(() => {
+        sseWatchdog = null;
+        if (!sseReady && code && !wasReplaced) startPoll();
+      }, 1500);
+
+      const stream = new EventSource('/events?room=' + encodeURIComponent(code) + '&id=' + encodeURIComponent(me));
+      es = stream;
+      stream.onmessage = e => {
+        if (es !== stream || roomClosed) return;
+        try {
+          const d = JSON.parse(e.data);
+          sseReady = true;
+          if (sseWatchdog) {clearTimeout(sseWatchdog); sseWatchdog = null;}
+          stopPoll();
+          clearConnectionMsg();
+          applyState(d);
+        } catch (err) {
+          showRoomMsg('Display error — please refresh the page.');
+        }
+      };
+      stream.onerror = () => {
+        if (es !== stream || roomClosed) return;
+        sseReady = false;
+        if (sseWatchdog) {clearTimeout(sseWatchdog); sseWatchdog = null;}
+        startPoll();
+        if (es && es.readyState === EventSource.CLOSED) {
+          es.close();
+          es = null;
+          if (!reconnectTimer && code && !wasReplaced) {
+            reconnectTimer = setTimeout(() => {
+              reconnectTimer = null;
+              if (code && !wasReplaced && !es) startStream();
+            }, 4000);
+          }
+        }
+      };
+    }
+
+    function enter(initialState) {
+      stopLive();
+      wasReplaced = false;
+      roomClosed = false;
+      S = null;
+      $('#home').hidden = true;
+      $('#room').hidden = false;
+      $('#code').textContent = code;
+      showRoomMsg('');
+      save();
+
+      if (initialState) {
+        applyState(initialState);
+      } else {
+        $('#status').textContent = 'Connecting…';
+        startPoll();
+      }
+      startStream();
+    }
+
+    window.addEventListener('pageshow', e => {
+      if (e.persisted && code && !wasReplaced && !roomClosed) {
+        startPoll();
+        startStream();
+      }
+    });
+
+    $('#shuf').onclick = () => {
+      if (!S || S.status !== 'lobby' || (S.players[me] && S.players[me].ready) || busy) return;
+      showRoomMsg('');
+      board = shuffle();
+      sel = -1;
+      render();
+    };
+
+    $('#clr').onclick = () => {
+      if (!S || S.status !== 'lobby' || (S.players[me] && S.players[me].ready) || busy) return;
+      showRoomMsg('');
+      board = empty();
+      sel = -1;
+      render();
+    };
+
+    function place(n) {
+      if (!Number.isInteger(n) || n < 1 || n > 25 || board.includes(n)) return;
+      const t = (sel >= 0 && board[sel] == null) ? sel : board.indexOf(null);
+      if (t < 0) return;
+      showRoomMsg('');
+      board[t] = n;
+      sel = -1;
+      render();
+    }
+
+    $('#pal').onclick = e => {
+      const b = e.target.closest('button');
+      if (b && S && S.status === 'lobby' && !(S.players[me] && S.players[me].ready) && !busy) {
+        place(+b.dataset.n);
+      }
+    };
+
+    $('#ready').onclick = async () => {
+      if (!S || S.status !== 'lobby' || busy) return;
+      const r = S.players[me] && S.players[me].ready;
+      if (!r && board.includes(null)) {
+        showRoomMsg('Fill all 25 boxes first.');
+        return;
+      }
+      showRoomMsg('');
+      busy = true;
+      try {
+        const res = await post({action: 'ready', ready: !r, board});
+        if (res.error) showRoomMsg(res.error);
+        else if (res.state) applyState(res.state);
+      } finally {
+        busy = false;
+      }
+    };
+
+    const simple = a => async () => {
+      if (busy) return;
+      showRoomMsg('');
+      busy = true;
+      try {
+        const r = await post({action: a});
+        if (r.error) showRoomMsg(r.error);
+        else if (r.state) applyState(r.state);
+      } finally {
+        busy = false;
+      }
+    };
+    $('#start').onclick = simple('start');
+    $('#skip').onclick = simple('skip');
+    $('#again').onclick = simple('again');
+
+    $('#board').onclick = async e => {
+      const b = e.target.closest('.cell');
+      if (!b || !S || busy) return;
+      const i = +b.dataset.i;
+      const n = board[i];
+      const mine = S.players[me] || {};
+      if (S.status === 'lobby') {
+        if (mine.ready) return;
+        showRoomMsg('');
+        if (n == null) sel = (sel === i ? -1 : i);
+        else {board[i] = null; sel = i;}
+        render();
+      } else if (S.status === 'playing' && S.order.includes(me) && myTurn() && n != null && !S.called.includes(n)) {
+        showRoomMsg('');
+        busy = true;
+        try {
+          const r = await post({action: 'call', n});
+          if (r.error) showRoomMsg(r.error);
+          else if (r.state) applyState(r.state);
+        } finally {
+          busy = false;
+        }
+      }
+    };
+
+    const turnId = () => (S && Array.isArray(S.order) && S.order.length) ? S.order[S.turn % S.order.length] : null;
+    const myTurn = () => turnId() === me;
+
+    function render() {
+      if (S.round !== round) {
+        if (round !== 0) {board = empty(); sel = -1; showRoomMsg('');}
+        round = S.round;
+      }
+      if (Array.isArray(S.myBoard) && S.myBoard.length === 25) {
+        board = [...S.myBoard];
+        sel = -1;
+      }
+
+      const called = Array.isArray(S.called) ? S.called : [];
+      const order = Array.isArray(S.order) ? S.order : [];
+      const winners = Array.isArray(S.winners) ? S.winners : [];
+      const players = S.players || {};
+
+      const lobby = S.status === 'lobby';
+      const done = S.status === 'done';
+      const calledSet = new Set(called);
+      const lastNum = called.length ? called[called.length - 1] : null;
+      const mine = players[me] || {};
+      const inGame = order.includes(me);
+      const amHost = S.host === me;
+      const nameOf = id => esc((players[id] && players[id].name) || 'Player');
+      const lines = inGame ? (mine.lines || 0) : 0;
+
+      let st = '';
+      if (lobby) {
+        st = mine.ready ? 'Waiting for the host to start…' : 'Fill your card with 1–25 in any order you like, then tap “I’m ready”.';
+      } else if (!inGame) {
+        st = done ? 'Round over.' : 'Game in progress — you’re watching this round.';
+      } else if (done) {
+        if (winners.includes(me)) {
+          const others = winners.filter(id => id !== me).map(nameOf);
+          st = others.length ? '🎉 BINGO! You tie with ' + others.join(', ') + '!' : '🎉 BINGO! You win!';
+        } else if (winners.length) {
+          st = winners.map(nameOf).join(' & ') + ' got BINGO!';
+        } else {
+          st = 'All 25 numbers called — no winner.';
+        }
+      } else {
+        st = myTurn() ? 'Your turn — tap a number on your card' : nameOf(turnId()) + '’s turn…';
+      }
+      $('#status').innerHTML = st;
+
+      $('#letters').innerHTML = 'BINGO'.split('').map((c, i) => `<span class="${i < lines ? 'on' : ''}">${c}</span>`).join('');
+      $('#board').innerHTML = board.map((n, i) => {
+        const cls = ['cell'];
+        if (n != null && calledSet.has(n)) cls.push('on');
+        if (n != null && n === lastNum) cls.push('last');
+        if (lobby && !mine.ready && i === sel) cls.push('sel');
+        const canClick = (lobby && !mine.ready) || (S.status === 'playing' && inGame && myTurn() && n != null && !calledSet.has(n));
+        return `<button class="${cls.join(' ')}" data-i="${i}"${canClick ? '' : ' disabled'}>${n == null ? '' : n}</button>`;
+      }).join('');
+
+      $('#hint').textContent = lobby
+        ? (mine.ready ? 'Card locked.' : 'Tap a number below to place it in the next empty box (or tap a box first to choose where). Tap a filled box to remove it.')
+        : (called.length ? 'Last number: ' + called[called.length - 1] : '');
+
+      const edit = lobby && !mine.ready;
+      $('#shuf').hidden = !edit;
+      $('#clr').hidden = !edit;
+      const used = new Set(board);
+      $('#pal').innerHTML = edit
+        ? [...Array(25)].map((_, i) => i + 1).filter(n => !used.has(n)).map(n => `<button class="btn" data-n="${n}">${n}</button>`).join('')
+        : '';
+      $('#ready').hidden = !lobby;
+      $('#ready').textContent = mine.ready ? 'Not ready' : 'I’m ready';
+      $('#start').hidden = !(lobby && amHost);
+      $('#skip').hidden = !(amHost && S.status === 'playing');
+      $('#again').hidden = !(amHost && done);
+
+      $('#plist').innerHTML = Object.keys(players).map(id => {
+        const p = players[id];
+        let tag = '';
+        if (lobby) tag = p.ready ? '✅ ready' : '…';
+        else if (order.includes(id)) tag = (S.status === 'playing' && turnId() === id ? '▶ ' : '') + (done && winners.includes(id) ? '🏆 ' : '') + (p.lines || 0) + ' lines';
+        else tag = 'watching';
+        if (!p.online) tag += ' (offline)';
+        return `<div class="pl"><span>${esc(p.name)}${id === me ? ' (you)' : ''}${id === S.host ? ' 👑' : ''}</span><span class="muted">${tag}</span></div>`;
+      }).join('');
+      $('#called').innerHTML = called.map(n => `<span>${n}</span>`).join('') || '<span class="muted" style="border:0">None yet</span>';
+      save();
+    }
+
+    (async () => {
+      if (location.protocol === 'file:') {
+        $('#homeMsg').textContent = 'Start the server with "node server.js" and open http://localhost:3000.';
+        return;
+      }
+      const params = new URLSearchParams(location.search);
+      const urlRoom = extractRoomCode(params.get('room') || params.get('code') || '');
+      if (/^[A-Z]{4}$/.test(urlRoom)) $('#join').value = urlRoom;
+
+      try {
+        const s = JSON.parse(sessionStorage.getItem('bingoS') || 'null');
+        if (s && s.code && (!urlRoom || urlRoom === s.code)) {
+          setHomeBusy(true);
+          nm = s.nm || nm;
+          if (s.nm && !$('#name').value) $('#name').value = s.nm;
+          if (Array.isArray(s.board) && s.board.length === 25 && s.board.every(n => n === null || (Number.isInteger(n) && n >= 1 && n <= 25))) {
+            board = s.board;
+            round = Number.isInteger(s.round) ? s.round : 0;
+          }
+          const r = await post({action: 'join', name: nm, room: s.code});
+          if (r.error) {
+            if (r.error === 'Room not found' || r.error === 'Room is full') sessionStorage.removeItem('bingoS');
+            $('#homeMsg').textContent = r.error;
+            board = empty();
+            round = 0;
+          } else {
+            code = r.code;
+            enter(r.state);
+          }
+        }
+      } catch (e) { }
+      finally {setHomeBusy(false);}
+    })();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "bingo-live",
+  "version": "1.0.0",
+  "description": "Live multiplayer Bingo 5x5 (numbers 1-25)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
